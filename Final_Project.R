@@ -7,5 +7,6 @@ library(knitr)
 
 
 #load the data
-data <- read.csv("./steamspy_insights.csv")
-data <- read.csv("./games-index.csv")
+steamspy_insights_data <- read.csv("./steamspy_insights.csv")
+game_index_data <- read.csv("./games-index.csv")
+
