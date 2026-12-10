@@ -47,3 +47,23 @@ GenreSummary <- CombinedGames %>% #Summarizing the data by genre
   ) %>%
   arrange(desc(average_positive_percentage)) #sorts the genres from highest to lowest.
 
+ggplot(GenreSummary, aes(#bar graph of average positive review percentage for each genre
+  x = reorder(genres, average_positive_percentage),
+  y = average_positive_percentage,
+  fill = genres
+)) +
+  geom_col() +
+  labs(
+    title = "Average Positive Review Percentage by Genre",
+    x = "Video Game Genre",
+    y = "Average Positive Review Percentage"
+  ) +
+  theme_minimal() 
+
+GenreSummary %>%
+  kable( #table summary representation of the genresummary
+    caption = "Player Review Statistics by Video Game Genre",
+    digits = 2
+  ) %>%
+  kable_styling()
+
