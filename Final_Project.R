@@ -148,37 +148,3 @@ GenreSummary %>%
     digits = 2
   ) %>%
   kable_styling()
-
-
-# Scatterplot of individual game reviews by genre
-ggplot(CombinedGames, aes(
-  x = positive_percentage,
-  y = genres
-)) +
-  geom_jitter(
-    height = 0.15,
-    width = 0,
-    alpha = 0.2,
-    size = 1.5
-  ) +
-  labs(
-    title = "Positive Review Percentage by Game Genre",
-    x = "Individual Game Positive Review Percentage (%)",
-    y = "Video Game Genre"
-  ) +
-  theme_minimal()
-
-# Horizontal box and whisker plot
-ggplot(CombinedGames, aes(
-  x = genres,
-  y = positive_percentage,
-  fill = genres
-)) +
-  geom_boxplot() +
-  coord_flip() +
-  labs(
-    title = "Distribution of Positive Reviews by Game Genre",
-    x = "Video Game Genre",
-    y = "Positive Review Percentage (%)"
-  ) +
-  theme_minimal()
