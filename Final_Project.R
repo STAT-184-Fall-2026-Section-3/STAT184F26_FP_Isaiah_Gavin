@@ -10,7 +10,7 @@ library(knitr)
 steamspy_insights_data <- read.csv("./steamspy_insights.csv") #use actual file directory for this code
 game_index_data <- read.csv("./games-index.csv") #use actual file directory for this code
 
-#research question: Which video game genres tend to have more positive player reviews 
+#research question: Which video game genres tend to have more positive player reviews
 
 SteamspyInsightsTidy <- steamspy_insights_data %>%
   filter(developer != "\\N") %>% #Removes the NA rows
@@ -19,8 +19,8 @@ SteamspyInsightsTidy <- steamspy_insights_data %>%
     delim = ",",
     names = c("genres", "Other"),
     too_few = "align_start",
-    too_many = "merge" 
-  ) 
+    too_many = "merge"
+  )
 
 GameIndexTidy <- game_index_data %>%
 select(app_id, total_positive, total_negative) #only select the app_id and reviews
@@ -36,7 +36,7 @@ CombinedGames <- SteamspyInsightsTidy %>% #Combined table for genres and reviews
     positive_percentage = (total_positive / total_reviews) * 100
   )
 
-GenreSummary <- CombinedGames %>% #Summarizing the data by genre 
+GenreSummary <- CombinedGames %>% #Summarizing the data by genre
   group_by(genres) %>%
   summarise(
     game_count = n(), #how many games belong to that genre
@@ -58,7 +58,7 @@ ggplot(GenreSummary, aes(#bar graph of average positive review percentage for ea
     x = "Video Game Genre",
     y = "Average Positive Review Percentage"
   ) +
-  theme_minimal() 
+  theme_minimal()
 
 GenreSummary %>%
   kable( #table summary representation of the genresummary
@@ -67,3 +67,21 @@ GenreSummary %>%
   ) %>%
   kable_styling()
 
+
+# Scatterplot of individual game reviews by genre
+ggplot(CombinedGames, aes(
+  x = positive_percentage,
+  y = genres
+)) +
+  geom_jitter(
+    height = 0.15,
+    width = 0,
+    alpha = 0.2,
+    size = 1.5
+  ) +
+  labs(
+    title = "Positive Review Percentage by Game Genre",
+    x = "Individual Game Positive Review Percentage (%)",
+    y = "Video Game Genre"
+  ) +
+  theme_minimal()
