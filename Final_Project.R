@@ -7,8 +7,8 @@ library(knitr)
 
 
 #load the data
-steamspy_insights_data <- read.csv("./steamspy_insights.csv") #use actual file directory for this code
-game_index_data <- read.csv("./games-index.csv") #use actual file directory for this code
+steamspy_insights_data <- read.csv("./Dataset/steamspy_insights.csv") #use actual file directory for this code
+game_index_data <- read.csv("./Dataset/games-index.csv") #use actual file directory for this code
 
 #research question: Which video game genres tend to have more positive player reviews
 

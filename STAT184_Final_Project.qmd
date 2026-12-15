@@ -1,0 +1,318 @@
+---
+title: "Which Video Game Genres Tend to Have More Positive Player Reviews?"
+author: "Isaiah Cordon, Gavin Burns"
+format:
+  pdf:
+    toc: true
+    number-sections: true
+    number-depth: 5
+    fig-align: center
+    cap-location: top
+    geometry:
+      - top=1in
+      - left=1in
+      - right=1in
+      - bottom=1in
+    colorlinks: true
+editor: visual
+date: "Dec. 15, 2026"
+date-modified: now
+---
+
+## Introduction and Research Question
+
+Steam is a digital platform where people can buy, download, and play video games. Users can also leave positive or negative reviews based on whether they would recommend a game. Since there are many different types of games on Steam, we wanted to see if certain genres tend to receive more positive reviews than others.
+
+**Research question:** Which video game genres tend to have more positive player reviews?
+
+We originally wanted to look at playtime, but we had issues with the data we found. We decided to focus on reviews instead. One thing we noticed was that comparing the number of positive reviews was misleading because some genres have more games and reviews than others. We wanted to compare the percentage of positive reviews for each game instead.
+
+## Data Sources
+
+### Main Data Source
+
+Our main data source is the Steam Catalog Insights dataset from October 2024, published on GitHub by NewbieIndieGameDev (2024). It contains CSV files exported from a database of Steam applications. We used `steamspy_insights.csv` because it contains information from SteamSpy, including the application ID, developer, and genres. The repository makes Steam information available for analysis. Each case represents a Steam application.
+
+### Supplementary Data Source
+
+Our supplementary data source is The Game Census (n.d.). The website collects data over time to track activity for games on Steam. We used `games-index.csv`, which contains the number of positive and negative Steam reviews recorded at the latest census snapshot included in the file. This gave us the review information we needed to answer our research question.
+
+Both datasets have an `app_id` column, which lets us match games from the two datasets. The main dataset is from October 2024.
+
+### FAIR Principles
+
+- **Findable:** We found both datasets on public websites. We included links to both sources in the references so other people can find them.
+- **Accessible:** Both sources provide downloadable CSV data that can be loaded into R.
+- **Interoperable:** Both datasets use Steam application IDs, which allowed us to join them. CSV files can also be used in other programs besides R.
+- **Reusable:** We explain where the data came from and include the code used to clean and analyze it.
+
+## Loading Packages and Data
+
+### Loading Packages
+
+```{r}
+#| label: loading-packages
+#load packages
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(kableExtra)
+library(knitr)
+```
+
+### Loading the Data
+
+```{r}
+#| label: loading-data
+#load the data
+steamspy_insights_data <- read.csv("./Dataset/steamspy_insights.csv") 
+game_index_data <- read.csv("./Dataset/games-index.csv") 
+```
+
+## Data Cleaning and Preparation
+
+### Separating Genres and Combining the Datasets
+
+One of the challenges we had was that a game could have multiple genres. We wanted each game to belong to one category so we would not count the same game in multiple groups. We separated the first genre from the remaining genres and selected seven categories that had more observations. We left out categories such as Audio Production and Utilities because they are software categories and not video game genres.
+
+```{r}
+#| label: cleaning-data
+SteamspyInsightsTidy <- steamspy_insights_data %>%
+  filter(developer != "\\N") %>% #Removes the \N rows indicating missing information
+  separate_wider_delim( #This separates the first genre from the other genres putting them in a separate column called other
+    cols = genres,
+    delim = ",",
+    names = c("genres", "Other"),
+    too_few = "align_start",
+    too_many = "merge"
+  )
+
+GameIndexTidy <- game_index_data %>%
+select(app_id, total_positive, total_negative) #only select the app_id and reviews
+
+CombinedGames <- SteamspyInsightsTidy %>% #Combined table for genres and reviews
+  inner_join(GameIndexTidy, by = "app_id") %>%
+  filter(genres %in% c("Adventure", "RPG", "Casual","Indie", "Strategy", "Action","Free To Play")) %>% # Selects the genres we want to compare
+  mutate( #making a new total reviews column
+    total_reviews = total_positive + total_negative
+  ) %>%
+  filter(total_reviews > 0) %>%
+  mutate( #getting the percentage of positive reviews for each row
+    positive_percentage = (total_positive / total_reviews) * 100
+  )
+```
+
+### Attributes Used in Our Analysis
+
+The original attributes we focused on were `app_id`, `genres`, `total_positive`, and `total_negative`. We created `total_reviews` by adding the positive and negative reviews together. We also created `positive_percentage` by dividing the positive reviews by the total reviews and multiplying by 100. We removed games that had no reviews because we cannot divide by zero.
+
+Another attribute we created was `net_reviews`, which is the number of positive reviews minus the number of negative reviews. We use this for comparing review counts, not for calculating the average percentage.
+
+## Summary Statistics by Genre
+
+We grouped the games by their genre and calculated the number of games, total positive and negative reviews, mean, median, standard deviation, and interquartile range (IQR). The standard deviation and IQR help us see how spread out the ratings are instead of just looking at the averages.
+
+```{r}
+#| label: genre-summary
+GenreSummary <- CombinedGames %>% #Summarizing the data by genre
+  group_by(genres) %>%
+  summarise(
+    game_count = n(), #how many games belong to that genre
+    total_positive = sum(total_positive), #total number of positive reviews 
+    total_negative = sum(total_negative), #total number of negative reviews 
+    average_positive_percentage = mean(positive_percentage), #the average positive review percentage 
+    median_positive_percentage = median(positive_percentage), #the median positive review percentage
+    standard_deviation = sd(positive_percentage), #Measures the spread of positive review percentages
+    IQR = IQR(positive_percentage), #Measures the spread of the middle 50% of ratings
+    .groups = "drop"
+  ) %>%
+  arrange(desc(average_positive_percentage)) #sorts the genres from highest to lowest.
+```
+
+```{r}
+#| label: tbl-genre-summary
+#| tbl-cap: "Player Review Statistics by Video Game Genre"
+GenreSummary %>%
+  kable( #table summary representation of the genresummary
+    caption = "Player Review Statistics by Video Game Genre",
+    digits = 2
+  ) %>%
+  kable_styling()
+```
+
+The review totals in the table are raw counts. The mean and median are percentages, and the standard deviation and IQR are measured in percentage points.
+
+As shown in @tbl-genre-summary, `r GenreSummary$genres[1]` had the highest average positive review percentage at `r sprintf("%.2f", GenreSummary$average_positive_percentage[1])`%, while `r tail(GenreSummary$genres, 1)` had the lowest at `r sprintf("%.2f", tail(GenreSummary$average_positive_percentage, 1))`%. Something interesting we noticed was that the difference between the highest and lowest averages was only `r sprintf("%.2f", diff(range(GenreSummary$average_positive_percentage)))` percentage points.
+
+## Positive, Negative, and Net Reviews by Genre
+
+We first wanted to compare the total number of positive, negative, and net reviews for each genre. The review counts are displayed in millions to make the graph easier to read.
+
+```{r}
+#| label: preparing-review-counts
+# Preparing the positive, negative, and net review counts
+ReviewCounts <- GenreSummary %>%
+  mutate(net_reviews = total_positive - total_negative) %>%
+  select(genres, total_positive, total_negative, net_reviews) %>%
+  pivot_longer(
+    cols = c(total_positive, total_negative, net_reviews),
+    names_to = "review_type",
+    values_to = "review_count"
+  )
+```
+
+### Bar Graph
+
+```{r}
+#| label: fig-review-counts
+#| fig-cap: "Positive, negative, and net reviews by genre in millions."
+#| fig-width: 7
+#| fig-height: 4.2
+#| out-width: "100%"
+#| fig-pos: "H"
+# Creates a bar graph comparing the postive, negitave, and net reviews in millions
+ggplot(ReviewCounts, aes(x = genres,y = review_count / 1000000,fill = review_type)) +# Genre on x, reviews on the y, colors of bars based on review type
+  geom_col(position = "dodge") + # Bars are next to each other
+  labs(# Create labels for bar graph
+    title = "Positive, Negative, and Net Reviews by Genre",
+    x = "Video Game Genre",
+    y = "Number of Reviews (Millions)",
+    fill = "Review Type"
+  ) +
+  scale_fill_manual( # Choose colors for labels
+    values = c(
+      "net_reviews" = "#F8766D",
+      "total_negative" = "#00BA38",
+      "total_positive" = "#619CFF"
+    ),
+    labels = c( # Change legend label names instead of var names
+      "net_reviews" = "Net Reviews",
+      "total_negative" = "Negative Reviews",
+      "total_positive" = "Positive Reviews"
+    )
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+In @fig-review-counts, Action has far more reviews than the other genres. However, looking back at @tbl-genre-summary, Action does not have the highest average positive review percentage. This showed us that using review counts alone would lean towards genres with more games or more popular games rather than the ones that tend to be reviewed more positively.
+
+## Distribution of Positive Reviews by Genre
+
+Our original graph compared the average positive review percentages for each genre. After receiving feedback, we switched to a boxplot because the original graph did not show how much the ratings varied within each genre.
+
+### Boxplot
+
+```{r}
+#| label: fig-boxplot
+#| fig-cap: "Distribution of positive review percentages by genre. Black diamonds show the mean; lines inside the boxes show the median."
+#| fig-width: 7
+#| fig-height: 4.2
+#| out-width: "100%"
+#| fig-pos: "H"
+# Horizontal box and whisker plot
+ggplot(CombinedGames, aes(
+  x = genres,
+  y = positive_percentage,
+  fill = genres
+)) +
+  geom_boxplot(outlier.size = 0.8) + #smaller outliers
+  stat_summary(fun = mean,geom = "point",shape = 18,size = 3,color = "black")+ #adding the means to the plot
+  coord_flip() +
+  labs(
+    title = "Distribution of Positive Reviews by Game Genre",
+    subtitle = "Black diamonds represent the mean",
+    x = "Video Game Genre",
+    y = "Positive Review Percentage (%)"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none", plot.title = element_text(size = 12, hjust = 0.5)) #getting rid of legend and adjusting title size
+```
+
+In @fig-boxplot, the boxes represent the middle 50% of ratings and the lines inside the boxes represent the medians. The black diamonds show the means. The whiskers extend to the most extreme observations within 1.5 times the IQR of the box, and observations beyond them are shown as outliers.
+
+One thing we noticed was that there was a lot of overlap between the genres. Although Adventure tends to have higher ratings and Free To Play tends to have lower ratings, the variation between games within each genre is much larger than the difference between the genre averages.
+
+## Distribution of Game Rating Categories
+
+We also wanted to see how many games within each genre had positive, mixed, or negative ratings. We separated the games into five rating categories using their positive review percentages. These are our own categories and are not the official rating categories used by Steam. Very Negative includes 0% through 20%; Negative is above 20% through 40%; Mixed is above 40% through 60%; Positive is above 60% through 80%; and Very Positive is above 80% through 100%.
+
+```{r}
+#| label: grouping-ratings
+# We group games based on their positive review percentage
+RatingDistribution <- CombinedGames %>%
+  mutate( #Separates games into 5 categories based on their positive review percentage
+    rating_category = cut(
+      positive_percentage,
+      breaks = c(0, 20, 40, 60, 80, 100),
+      labels = c("Very Negative", "Negative", "Mixed", "Positive", "Very Positive"),
+      include.lowest = TRUE #make sure games with exactly 0% positive reviews would be assigned to Very Negative
+    )
+  ) %>%
+  group_by(genres, rating_category) %>%
+  summarise(
+    game_count = n(), #Counts how many games are in each rating category for each genre
+    .groups = "drop"
+  ) %>%
+  group_by(genres) %>%
+  mutate(
+    percentage = (game_count / sum(game_count)) * 100 #we get the percentage of games in each rating category
+  ) %>%
+  ungroup()
+```
+
+### Stacked Bar Graph
+
+```{r}
+#| label: fig-rating-distribution
+#| fig-cap: "Percentage of games in each of the five custom rating categories by genre. Each bar represents 100% of the games in that genre."
+#| fig-width: 7
+#| fig-height: 4.2
+#| out-width: "100%"
+#| fig-pos: "H"
+#The stacked bar graph comparing the distribution of ratings for each genre
+ggplot(RatingDistribution, aes(
+  x = genres,
+  y = percentage,
+  fill = rating_category
+)) +
+  geom_col(position = position_stack(reverse = TRUE)) + #We Stack ratings from negative to positive
+  coord_flip() + #Flips the x and y axes to make the bar graph horizontal
+  scale_fill_manual(values = c("firebrick", "orange", "gold", "green", "darkgreen")) +
+  labs(
+    title = "Distribution of Game Ratings by Genre",
+    x = "Video Game Genre",
+    y = "Percentage of Games (%)",
+    fill = "Rating Category"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom") +#set the legend at the bottom
+  guides(fill = guide_legend(nrow = 3, byrow = TRUE)) #separating legend into rows
+```
+
+In @fig-rating-distribution, most games across the seven genres fall into the Positive or Very Positive rating categories. Adventure has a larger proportion of Very Positive games than Free To Play. However, even Free To Play has a large proportion of games with positive ratings. This gives us another way to compare the genres without just looking at their averages.
+
+## Limitations
+
+One limitation is that we only used the main genre listed for each game. Some games can belong to multiple genres, and the main genre listed may not necessarily be the full representation of that genre. We also included Indie and Free To Play because they are listed alongside the genres in our dataset, even though they are not traditional genres.
+
+Another limitation is that every game is treated equally when calculating the average. For example, a game with one positive review has a 100% rating, but a game with thousands of reviews has a rating based on more information. Our analysis also only includes games that were found in both datasets and the data may have been collected at different times. Also, Steam reviews do not represent every person who played a game, only those who left a review.
+
+## Conclusion
+
+From our analysis, we found that `r GenreSummary$genres[1]` had the highest average positive review percentage, while `r tail(GenreSummary$genres, 1)` had the lowest of the seven categories. Something interesting we noticed was that Action had the most reviews by far but did not have the highest average positive review percentage.
+
+When we looked at the boxplot and stacked bar graph, we noticed that there was a lot of overlap between the genres. Even though certain genres tended to have more positive reviews, the difference between their averages was relatively small. Based on our results, genre alone may not be a strong indicator of how positively a game will be reviewed. If we were to continue this project, we would look at other factors such as price and release date.
+
+## References
+
+GO FAIR. (n.d.). *FAIR principles*. <https://www.go-fair.org/fair-principles/>
+
+NewbieIndieGameDev. (2024). *Steam catalog insights (October 2024)* \[Data set\]. GitHub. <https://github.com/NewbieIndieGameDev/steam-insights>
+
+The Game Census. (n.d.). *Open data & API* \[Data set\]. <https://thegamecensus.com/data>
+
+## Code Appendix
+
+```{r codeAppend, ref.label=setdiff(knitr::all_labels(), "codeAppend"), echo=TRUE, eval=FALSE}
+```
