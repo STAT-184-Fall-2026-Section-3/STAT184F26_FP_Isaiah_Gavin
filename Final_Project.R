@@ -85,3 +85,18 @@ ggplot(CombinedGames, aes(
     y = "Video Game Genre"
   ) +
   theme_minimal()
+
+# Horizontal box and whisker plot
+ggplot(CombinedGames, aes(
+  x = genres,
+  y = positive_percentage,
+  fill = genres
+)) +
+  geom_boxplot() +
+  coord_flip() +
+  labs(
+    title = "Distribution of Positive Reviews by Game Genre",
+    x = "Video Game Genre",
+    y = "Positive Review Percentage (%)"
+  ) +
+  theme_minimal()
