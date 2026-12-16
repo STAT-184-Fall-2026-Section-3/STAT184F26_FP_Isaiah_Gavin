@@ -14,6 +14,10 @@ format:
       - right=1in
       - bottom=1in
     colorlinks: true
+execute:
+  echo: false
+  warning: false
+  message: false
 editor: visual
 date: "Dec. 15, 2026"
 date-modified: now
@@ -41,17 +45,18 @@ Both datasets have an `app_id` column, which lets us match games from the two da
 
 ### FAIR Principles
 
+Our datasets have been evaluated using the four FAIR principles(GO FAIR, n.d.).
+
 - **Findable:** We found both datasets on public websites. We included links to both sources in the references so other people can find them.
 - **Accessible:** Both sources provide downloadable CSV data that can be loaded into R.
 - **Interoperable:** Both datasets use Steam application IDs, which allowed us to join them. CSV files can also be used in other programs besides R.
 - **Reusable:** We explain where the data came from and include the code used to clean and analyze it.
 
-## Loading Packages and Data
-
-### Loading Packages
-
 ```{r}
 #| label: loading-packages
+
+# Style Guide: Tidyverse Style Guide (https://style.tidyverse.org/)
+
 #load packages
 library(ggplot2)
 library(dplyr)
@@ -59,8 +64,6 @@ library(tidyr)
 library(kableExtra)
 library(knitr)
 ```
-
-### Loading the Data
 
 ```{r}
 #| label: loading-data
@@ -78,8 +81,10 @@ One of the challenges we had was that a game could have multiple genres. We want
 ```{r}
 #| label: cleaning-data
 SteamspyInsightsTidy <- steamspy_insights_data %>%
-  filter(developer != "\\N") %>% #Removes the \N rows indicating missing information
-  separate_wider_delim( #This separates the first genre from the other genres putting them in a separate column called other
+  #Removes the \N rows indicating missing information
+  filter(developer != "\\N") %>% 
+  #Splits first genre from the rest, moving the others into an other column
+  separate_wider_delim(
     cols = genres,
     delim = ",",
     names = c("genres", "Other"),
@@ -92,7 +97,9 @@ select(app_id, total_positive, total_negative) #only select the app_id and revie
 
 CombinedGames <- SteamspyInsightsTidy %>% #Combined table for genres and reviews
   inner_join(GameIndexTidy, by = "app_id") %>%
-  filter(genres %in% c("Adventure", "RPG", "Casual","Indie", "Strategy", "Action","Free To Play")) %>% # Selects the genres we want to compare
+  # Selects the genres we want to compare
+  filter(genres %in% c("Adventure", "RPG", "Casual",
+      "Indie", "Strategy", "Action","Free To Play")) %>%
   mutate( #making a new total reviews column
     total_reviews = total_positive + total_negative
   ) %>%
@@ -117,16 +124,24 @@ We grouped the games by their genre and calculated the number of games, total po
 GenreSummary <- CombinedGames %>% #Summarizing the data by genre
   group_by(genres) %>%
   summarise(
-    game_count = n(), #how many games belong to that genre
-    total_positive = sum(total_positive), #total number of positive reviews 
-    total_negative = sum(total_negative), #total number of negative reviews 
-    average_positive_percentage = mean(positive_percentage), #the average positive review percentage 
-    median_positive_percentage = median(positive_percentage), #the median positive review percentage
-    standard_deviation = sd(positive_percentage), #Measures the spread of positive review percentages
-    IQR = IQR(positive_percentage), #Measures the spread of the middle 50% of ratings
+    #how many games belong to that genre
+    game_count = n(), 
+    #total number of positive reviews 
+    total_positive = sum(total_positive), 
+    #total number of negative reviews 
+    total_negative = sum(total_negative), 
+    #the average positive review percentage 
+    average_positive_percentage = mean(positive_percentage),
+    #the median positive review percentage
+    median_positive_percentage = median(positive_percentage), 
+    #Measures the spread of positive review percentages
+    standard_deviation = sd(positive_percentage),
+    #Measures the spread of the middle 50% of ratings
+    IQR = IQR(positive_percentage), 
     .groups = "drop"
   ) %>%
-  arrange(desc(average_positive_percentage)) #sorts the genres from highest to lowest.
+  #sorts the genres from highest to lowest.
+  arrange(desc(average_positive_percentage)) 
 ```
 
 ```{r}
@@ -135,7 +150,9 @@ GenreSummary <- CombinedGames %>% #Summarizing the data by genre
 GenreSummary %>%
   kable( #table summary representation of the genresummary
     caption = "Player Review Statistics by Video Game Genre",
-    digits = 2
+    digits = 2,
+    col.names = c("Genre", "Total Games", "Positive",
+                  "Negative", "Mean(%)", "Median(%)", "SD", "IQR")
   ) %>%
   kable_styling()
 ```
@@ -143,6 +160,8 @@ GenreSummary %>%
 The review totals in the table are raw counts. The mean and median are percentages, and the standard deviation and IQR are measured in percentage points.
 
 As shown in @tbl-genre-summary, `r GenreSummary$genres[1]` had the highest average positive review percentage at `r sprintf("%.2f", GenreSummary$average_positive_percentage[1])`%, while `r tail(GenreSummary$genres, 1)` had the lowest at `r sprintf("%.2f", tail(GenreSummary$average_positive_percentage, 1))`%. Something interesting we noticed was that the difference between the highest and lowest averages was only `r sprintf("%.2f", diff(range(GenreSummary$average_positive_percentage)))` percentage points.
+
+Then when comparing the standard deviation and IQR, we found that Action had the largest values for both. This means its review percentages were more spread out compared to the other genres. Free To Play had the lowest standard deviation while RPG had the smallest IQR. We also noticed that the mean was lower than the median for every genre. This suggests that the games with lower ratings are pulling down the averages even though most games receive positive reviews. This can also be seen in the box plot where ratings are more spread out toward the lower percentages.
 
 ## Positive, Negative, and Net Reviews by Genre
 
@@ -171,7 +190,8 @@ ReviewCounts <- GenreSummary %>%
 #| out-width: "100%"
 #| fig-pos: "H"
 # Creates a bar graph comparing the postive, negitave, and net reviews in millions
-ggplot(ReviewCounts, aes(x = genres,y = review_count / 1000000,fill = review_type)) +# Genre on x, reviews on the y, colors of bars based on review type
+# Genre on x, reviews on the y, colors of bars based on review type
+ggplot(ReviewCounts, aes(x=genres,y=review_count / 1000000,fill = review_type)) +
   geom_col(position = "dodge") + # Bars are next to each other
   labs(# Create labels for bar graph
     title = "Positive, Negative, and Net Reviews by Genre",
@@ -217,7 +237,8 @@ ggplot(CombinedGames, aes(
   fill = genres
 )) +
   geom_boxplot(outlier.size = 0.8) + #smaller outliers
-  stat_summary(fun = mean,geom = "point",shape = 18,size = 3,color = "black")+ #adding the means to the plot
+  #adding the means to the plot
+  stat_summary(fun = mean,geom = "point",shape = 18,size = 3,color = "black")+ 
   coord_flip() +
   labs(
     title = "Distribution of Positive Reviews by Game Genre",
@@ -226,7 +247,8 @@ ggplot(CombinedGames, aes(
     y = "Positive Review Percentage (%)"
   ) +
   theme_minimal() +
-  theme(legend.position = "none", plot.title = element_text(size = 12, hjust = 0.5)) #getting rid of legend and adjusting title size
+  #getting rid of legend and adjusting title size
+  theme(legend.position="none", plot.title=element_text(size = 12, hjust = 0.5)) 
 ```
 
 In @fig-boxplot, the boxes represent the middle 50% of ratings and the lines inside the boxes represent the medians. The black diamonds show the means. The whiskers extend to the most extreme observations within 1.5 times the IQR of the box, and observations beyond them are shown as outliers.
@@ -241,22 +263,26 @@ We also wanted to see how many games within each genre had positive, mixed, or n
 #| label: grouping-ratings
 # We group games based on their positive review percentage
 RatingDistribution <- CombinedGames %>%
-  mutate( #Separates games into 5 categories based on their positive review percentage
+  #Separates games into 5 categories based on their positive review percentage
+  mutate( 
     rating_category = cut(
       positive_percentage,
       breaks = c(0, 20, 40, 60, 80, 100),
       labels = c("Very Negative", "Negative", "Mixed", "Positive", "Very Positive"),
-      include.lowest = TRUE #make sure games with exactly 0% positive reviews would be assigned to Very Negative
+#Games with exactly 0% positive reviews would be assigned to Very Negative
+      include.lowest = TRUE 
     )
   ) %>%
   group_by(genres, rating_category) %>%
   summarise(
-    game_count = n(), #Counts how many games are in each rating category for each genre
+    #Counts how many games are in each rating category for each genre
+    game_count = n(), 
     .groups = "drop"
   ) %>%
   group_by(genres) %>%
   mutate(
-    percentage = (game_count / sum(game_count)) * 100 #we get the percentage of games in each rating category
+    #We get the percentage of games in each rating category
+    percentage = (game_count / sum(game_count)) * 100 
   ) %>%
   ungroup()
 ```
@@ -276,9 +302,11 @@ ggplot(RatingDistribution, aes(
   y = percentage,
   fill = rating_category
 )) +
-  geom_col(position = position_stack(reverse = TRUE)) + #We Stack ratings from negative to positive
+  #We Stack ratings from negative to positive
+  geom_col(position = position_stack(reverse = TRUE)) + 
   coord_flip() + #Flips the x and y axes to make the bar graph horizontal
-  scale_fill_manual(values = c("firebrick", "orange", "gold", "green", "darkgreen")) +
+  scale_fill_manual(values = c("firebrick", "orange", 
+                               "gold", "green", "darkgreen")) +
   labs(
     title = "Distribution of Game Ratings by Genre",
     x = "Video Game Genre",
