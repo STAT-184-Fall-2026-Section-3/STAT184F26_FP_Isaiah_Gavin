@@ -56,6 +56,9 @@ Both datasets have an `app_id` column, which lets us match games from the two da
 
 ```{r}
 #| label: loading-packages
+
+# Style Guide: Tidyverse Style Guide (https://style.tidyverse.org/)
+
 #load packages
 library(ggplot2)
 library(dplyr)
