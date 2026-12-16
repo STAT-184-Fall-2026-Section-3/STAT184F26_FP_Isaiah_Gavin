@@ -151,7 +151,9 @@ GenreSummary <- CombinedGames %>% #Summarizing the data by genre
 GenreSummary %>%
   kable( #table summary representation of the genresummary
     caption = "Player Review Statistics by Video Game Genre",
-    digits = 2
+    digits = 2,
+    col.names = c("Genre", "Total Games", "Postive",
+                  "Negitave", "Mean(%)", "Median(%)", "SD", "IQR")
   ) %>%
   kable_styling()
 ```
@@ -265,8 +267,7 @@ RatingDistribution <- CombinedGames %>%
     rating_category = cut(
       positive_percentage,
       breaks = c(0, 20, 40, 60, 80, 100),
-      labels = c("Very Negative", "Negative", "Mixed", 
-                 "Positive", "Very Positive"),
+      labels = c("Very Negative", "Negative", "Mixed", "Positive", "Very Positive"),
 #Games with exactly 0% positive reviews would be assigned to Very Negative
       include.lowest = TRUE 
     )
