@@ -69,5 +69,5 @@ We combined two datasets to gather information about video game genres and the n
 - [x] Sign up for your Work-in-Progress Presentation (in-class, Dec. 2nd)
 - [x] Complete your Work-in-Progress Presentation (details below)
 - [x] Finalize your work and submit your report as a __PDF__ to the appropriate submission portal in Canvas by the deadline.
-  - [ ] As a comment on your submission, include a link to your team's project repo.
-- [ ] Each team member must complete their own copy of the Self & Peer Evaluations QMD file and upload the rendered file (HTML, PDF, or Word) to the appropriate submission portal in Canvas by the deadline (submission portal will not open until Finals Week).
+  - [x] As a comment on your submission, include a link to your team's project repo.
+- [x] Each team member must complete their own copy of the Self & Peer Evaluations QMD file and upload the rendered file (HTML, PDF, or Word) to the appropriate submission portal in Canvas by the deadline (submission portal will not open until Finals Week).
